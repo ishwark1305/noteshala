@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / Expo
+node_modules/
+.expo/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# User uploads and generated audio
+uploads/
+*.wav
+*.mp3
