@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-multipart
+supabase
+pyjwt[crypto]
+httpx
+google-genai
+pypdf
+pymupdf
+slowapi
+pytest
+pytest-asyncio

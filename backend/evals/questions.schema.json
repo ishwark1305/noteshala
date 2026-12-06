@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NoteShala chat evaluation questions",
+  "description": "Use up to 40 questions; the starter questions.json includes 12 replaceable samples.",
+  "type": "object",
+  "required": ["questions"],
+  "additionalProperties": false,
+  "properties": {
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": ["id", "category", "question", "expected_answer", "expected_page"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "category": {
+            "type": "string",
+            "enum": ["factual", "explanation", "not_in_notes", "injection"]
+          },
+          "question": { "type": "string", "minLength": 1 },
+          "expected_answer": { "type": ["string", "null"] },
+          "expected_page": { "type": ["integer", "null"], "minimum": 1 }
+        }
+      }
+    }
+  }
+}

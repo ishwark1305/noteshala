@@ -1,0 +1,55 @@
+services:
+  - type: web
+    name: noteshala-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MAX_UPLOAD_MB
+        sync: false
+      - key: MAX_PDF_PAGES
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_EMBED_MODEL
+        sync: false
+      - key: GEMINI_IMAGE_MODEL
+        sync: false
+      - key: GEMINI_TIMEOUT_SECONDS
+        sync: false
+      - key: EMBED_DIM
+        sync: false
+      - key: RELEVANCE_MIN
+        sync: false
+      - key: MIN_TOOL_CHARS
+        sync: false
+      - key: ENABLE_AI_IMAGE
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_TTS_MODEL
+        sync: false
+      - key: SARVAM_VOICE_A
+        sync: false
+      - key: SARVAM_VOICE_B
+        sync: false
+      - key: SARVAM_TIMEOUT_SECONDS
+        sync: false
+      - key: SARVAM_TEXT_LIMIT
+        sync: false
+      - key: MAX_AUDIO_CHARS
+        sync: false
