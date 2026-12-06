@@ -34,14 +34,14 @@ def get_current_user(
     try:
         algorithm = jwt.get_unverified_header(token).get("alg")
     except jwt.PyJWTError as error:
-        raise _unauthorized(
-            f"invalid_token_header ({type(error).__name__})"
-        ) from None
+        reason = _failure_reason("invalid_token_header", error, token)
+        raise _unauthorized(reason) from None
 
     if algorithm == "HS256":
         if not settings.supabase_jwt_secret:
             raise _unavailable("HS256_secret_not_configured")
         key: str | bytes = settings.supabase_jwt_secret
+        algorithms = ["HS256"]
     elif algorithm in ("RS256", "ES256"):
         supabase_url = settings.supabase_url.rstrip("/")
         if not supabase_url:
@@ -49,13 +49,16 @@ def get_current_user(
         jwks_url = f"{supabase_url}/auth/v1/.well-known/jwks.json"
         try:
             signing_key = _jwks_client(jwks_url).get_signing_key_from_jwt(token)
-        except jwt.PyJWKClientConnectionError:
-            raise _unavailable("jwks_endpoint_unavailable") from None
+        except jwt.PyJWKClientConnectionError as error:
+            raise _unavailable(
+                _failure_reason("jwks_endpoint_unavailable", error, token)
+            ) from None
         except jwt.PyJWKClientError as error:
             raise _unauthorized(
-                f"jwks_signing_key_unavailable ({type(error).__name__})"
+                _failure_reason("jwks_signing_key_unavailable", error, token)
             ) from None
         key = signing_key.key
+        algorithms = ["ES256", "RS256"]
     else:
         raise _unauthorized("unsupported_signing_algorithm")
 
@@ -63,13 +66,13 @@ def get_current_user(
         claims = jwt.decode(
             token,
             key,
-            algorithms=[algorithm],
-            options={"require": ["exp", "sub"]},
+            algorithms=algorithms,
+            audience="authenticated",
+            options={"require": ["exp", "sub"], "verify_exp": True},
         )
     except jwt.PyJWTError as error:
-        raise _unauthorized(
-            f"token_verification_failed ({type(error).__name__})"
-        ) from None
+        reason = _failure_reason("token_verification_failed", error, token)
+        raise _unauthorized(reason) from None
 
     subject = claims.get("sub")
     email = claims.get("email")
@@ -91,6 +94,13 @@ def _unauthorized(reason: str) -> HTTPException:
         detail="Invalid or expired bearer token",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+def _failure_reason(stage: str, error: Exception, token: str) -> str:
+    message = str(error)
+    if token:
+        message = message.replace(token, "[redacted]")
+    return f"{stage}: {type(error).__name__}: {message}"
 
 
 def _unavailable(reason: str) -> HTTPException:
