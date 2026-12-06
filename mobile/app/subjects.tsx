@@ -118,6 +118,7 @@ export default function SubjectsScreen() {
         contentContainerStyle={styles.listContent}
         data={loading ? [] : subjects}
         keyExtractor={(subject) => subject.id}
+        style={styles.list}
         ListEmptyComponent={
           loading || loadError ? undefined : (
             <View style={[styles.page, { paddingHorizontal: spacing.md }]}>
@@ -412,6 +413,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexGrow: 1,
     paddingBottom: 16,
+  },
+  list: {
+    minWidth: 0,
+    width: '100%',
   },
   page: {
     maxWidth: 720,

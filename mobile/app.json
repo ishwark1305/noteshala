@@ -11,17 +11,18 @@
       "supportsTablet": true
     },
     "android": {
+      "predictiveBackGestureEnabled": true,
+      "permissions": ["android.permission.CAMERA"],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      }
     },
     "web": {
       "bundler": "metro",
-      "output": "single",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -36,8 +37,16 @@
       ],
       "expo-font",
       "expo-audio",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow NoteShala to use the camera to photograph your notes.",
+          "photosPermission": "Allow NoteShala to select photos of your notes."
+        }
+      ],
       "expo-sharing",
-      "expo-image"
+      "expo-image",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true

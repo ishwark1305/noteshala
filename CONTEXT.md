@@ -17,6 +17,9 @@ Hard rules:
 10. AI-generated images are optional behind ENABLE_AI_IMAGE; the designed-card infographic must work without it.
 11. Keep functions small and typed. Add pytest tests where cheap. No unrequested features.
 
+Web UI rules: 
+the app must be responsive from 360 px phones to 1440 px+ desktops using breakpoints (sm <640, md 640-1023, lg 1024-1439, xl >=1440) from one useBreakpoint() hook. Desktop uses a sidebar and multi-column grids; mobile uses the bottom tab bar. Animations use react-native-reanimated, must respect the user's reduced-motion setting, and must never block interaction. Use only theme tokens for colors.
+
 Repo layout:
 backend/app/{main,config,db,auth,schemas,security,llm,tts,prompts,ingest,retrieval,chat,quiz,progress,planner,tools}.py
 backend/app/routers/{subjects,sources,chat,quiz,progress,plan,tools}.py

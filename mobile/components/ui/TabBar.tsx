@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +26,7 @@ type TabBarProps = {
 export function TabBar({ activeTab, onTabPress }: TabBarProps) {
   const { colors, radius, spacing, type } = useTheme();
   const insets = useSafeAreaInsets();
+  const [focusedTab, setFocusedTab] = useState<TabBarTab | null>(null);
 
   return (
     <View
@@ -51,7 +53,16 @@ export function TabBar({ activeTab, onTabPress }: TabBarProps) {
             accessibilityState={{ selected }}
             key={tab.key}
             onPress={() => onTabPress(tab.key)}
-            style={styles.tab}
+            onBlur={() => setFocusedTab(null)}
+            onFocus={() => setFocusedTab(tab.key)}
+            style={[
+              styles.tab,
+              focusedTab === tab.key && {
+                borderColor: colors.accent,
+                borderRadius: radius.button,
+                borderWidth: 2,
+              },
+            ]}
           >
             <Ionicons
               color={tintColor}

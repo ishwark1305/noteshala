@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -23,6 +25,11 @@ import {
 } from '../components/ui';
 import { apiFetch } from '../lib/api';
 import type { Source, Subject } from '../lib/study-types';
+import {
+  createSourceUploadFormData,
+  mimeTypeForName,
+  type UploadFile,
+} from '../lib/upload';
 import { useTheme } from '../theme/ThemeProvider';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -44,13 +51,9 @@ const MIME_TYPES_BY_EXTENSION: Record<string, string[]> = {
 };
 
 type UploadTab = 'file' | 'paste';
-type NativeFilePart = {
-  uri: string;
-  name: string;
-  type: string;
-};
 type PickedFile = {
-  asset: DocumentPicker.DocumentPickerAsset;
+  asset: UploadFile;
+  name: string;
   size: number;
 };
 
@@ -137,10 +140,94 @@ export default function UploadScreen() {
 
       setPickedFile({
         asset,
+        name: asset.name,
         size: asset.size ?? asset.file?.size ?? 0,
       });
     } catch (error) {
       setFileError(errorMessage(error, 'Unable to open the file picker.'));
+    } finally {
+      setIsPicking(false);
+    }
+  }
+
+  async function pickPhoto(source: 'camera' | 'gallery') {
+    setFileError(null);
+    setIsPicking(true);
+    try {
+      if (source === 'camera') {
+        let permission = await ImagePicker.getCameraPermissionsAsync();
+        if (!permission.granted) {
+          permission = await ImagePicker.requestCameraPermissionsAsync();
+        }
+        if (!permission.granted) {
+          setFileError(
+            'Camera permission was denied. Allow camera access in your device settings to photograph notes.',
+          );
+          return;
+        }
+      } else {
+        let permission = await ImagePicker.getMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        }
+        if (!permission.granted) {
+          setFileError(
+            'Photo access was denied. Allow photo access in your device settings, or choose a photo using Browse files.',
+          );
+          return;
+        }
+      }
+
+      const options: ImagePicker.ImagePickerOptions = {
+        mediaTypes: ['images'],
+        quality: 0.9,
+      };
+      if (source === 'gallery') {
+        options.preferredAssetRepresentationMode =
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible;
+      }
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync(options)
+          : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled || !result.assets[0]) {
+        return;
+      }
+
+      const image = result.assets[0];
+      const mimeType = image.mimeType || 'image/jpeg';
+      const extension = mimeType === 'image/png' ? 'png' : 'jpg';
+      const name =
+        image.fileName && /\.(jpe?g|png)$/i.test(image.fileName)
+          ? image.fileName
+          : `note-photo-${Date.now()}.${extension}`;
+      const asset: UploadFile & { size?: number } = {
+        uri: image.uri,
+        name,
+        mimeType,
+        file: image.file,
+        size: image.fileSize ?? image.file?.size ?? new File(image.uri).size,
+      };
+      const validationError = validatePickedFile(asset);
+      if (validationError) {
+        setPickedFile(null);
+        setFileError(validationError);
+        return;
+      }
+      setPickedFile({
+        asset,
+        name,
+        size: asset.size ?? 0,
+      });
+    } catch (error) {
+      setFileError(
+        errorMessage(
+          error,
+          source === 'camera'
+            ? 'Unable to open the camera.'
+            : 'Unable to open your photos.',
+        ),
+      );
     } finally {
       setIsPicking(false);
     }
@@ -155,24 +242,10 @@ export default function UploadScreen() {
     setFileError(null);
     setIsSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append('subject_id', subjectId);
-      if (Platform.OS === 'web') {
-        const file = pickedFile.asset.file;
-        if (!file) {
-          throw new Error('Unable to read the selected file. Please choose it again.');
-        }
-        formData.append('file', file, pickedFile.asset.name);
-      } else {
-        appendNativeFile(formData, {
-          uri: pickedFile.asset.uri,
-          name: pickedFile.asset.name,
-          type:
-            pickedFile.asset.mimeType ??
-            mimeTypeForName(pickedFile.asset.name),
-        });
-      }
-
+      const formData = createSourceUploadFormData(
+        subjectId,
+        pickedFile.asset,
+      );
       await apiFetch<Source>('/sources/upload', {
         method: 'POST',
         body: formData,
@@ -358,6 +431,32 @@ export default function UploadScreen() {
                     title="Browse files"
                     variant="secondary"
                   />
+                  {Platform.OS !== 'web' ? (
+                    <View style={[styles.photoActions, { gap: spacing.sm }]}>
+                      <Button
+                        disabled={
+                          subjectLoading ||
+                          isPicking ||
+                          isSubmitting ||
+                          !!subjectError
+                        }
+                        onPress={() => void pickPhoto('camera')}
+                        title="Take photo"
+                        variant="secondary"
+                      />
+                      <Button
+                        disabled={
+                          subjectLoading ||
+                          isPicking ||
+                          isSubmitting ||
+                          !!subjectError
+                        }
+                        onPress={() => void pickPhoto('gallery')}
+                        title="Choose photo"
+                        variant="secondary"
+                      />
+                    </View>
+                  ) : null}
                   {pickedFile ? (
                     <View
                       style={[
@@ -381,7 +480,7 @@ export default function UploadScreen() {
                           numberOfLines={1}
                           style={[type.body, { color: colors.text }]}
                         >
-                          {pickedFile.asset.name}
+                          {pickedFile.name}
                         </Text>
                         <Text style={[type.caption, { color: colors.textMuted }]}>
                           {formatFileSize(pickedFile.size)}
@@ -551,7 +650,7 @@ function ErrorMessage({ children }: { children: string }) {
 }
 
 function validatePickedFile(
-  asset: DocumentPicker.DocumentPickerAsset,
+  asset: UploadFile & { size?: number },
 ): string | null {
   const extension = asset.name.split('.').pop()?.toLowerCase() ?? '';
   const validMimeTypes = MIME_TYPES_BY_EXTENSION[extension];
@@ -579,18 +678,6 @@ function validatePickedFile(
     return 'Files must be 20 MB or smaller.';
   }
   return null;
-}
-
-function mimeTypeForName(name: string): string {
-  const extension = name.split('.').pop()?.toLowerCase() ?? '';
-  return MIME_TYPES_BY_EXTENSION[extension]?.[0] ?? 'application/octet-stream';
-}
-
-function appendNativeFile(formData: FormData, file: NativeFilePart): void {
-  const nativeFormData = formData as FormData & {
-    append(name: string, value: NativeFilePart): void;
-  };
-  nativeFormData.append('file', file);
 }
 
 function formatFileSize(size: number): string {
@@ -631,6 +718,9 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
+  },
+  photoActions: {
+    flexDirection: 'row',
   },
   dropZone: {
     borderStyle: 'dashed',

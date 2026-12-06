@@ -45,5 +45,7 @@ const styles = StyleSheet.create({
   card: {
     borderCurve: 'continuous',
     borderWidth: 1,
+    minWidth: 0,
+    width: '100%',
   },
 });

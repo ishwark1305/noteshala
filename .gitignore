@@ -17,3 +17,5 @@ node_modules/
 uploads/
 *.wav
 *.mp3
+.vercel
+.env*

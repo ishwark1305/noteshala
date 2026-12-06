@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,6 +22,9 @@ import {
   StatTile,
   SubjectTabBar,
 } from '../components/ui';
+import { Col, Row } from '../components/layout';
+import { useBreakpoint } from '../hooks/useBreakpoint';
+import LandingPage from '../components/landing/LandingPage';
 import { ApiError, apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import type {
@@ -32,9 +36,21 @@ import type {
 import { useTheme } from '../theme/ThemeProvider';
 
 export default function HomeScreen() {
+  const { session } = useAuth();
+
+  if (Platform.OS === 'web' && !session) {
+    return <LandingPage />;
+  }
+
+  return <SignedInHomeScreen />;
+}
+
+function SignedInHomeScreen() {
   const router = useRouter();
   const { signOut, session } = useAuth();
   const { colors, gradient, radius, spacing, type } = useTheme();
+  const { bp } = useBreakpoint();
+  const subjectColumns = bp === 'sm' ? 1 : bp === 'xl' ? 3 : 2;
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(
     null,
@@ -270,7 +286,13 @@ export default function HomeScreen() {
       <FlatList
         contentContainerStyle={styles.listContent}
         data={subjectsLoading ? [] : subjects}
+        numColumns={subjectColumns}
+        key={`subjects-${subjectColumns}`}
+        columnWrapperStyle={
+          subjectColumns > 1 ? [styles.subjectGridRow, { gap: spacing.md }] : undefined
+        }
         keyExtractor={(subject) => subject.id}
+        style={styles.list}
         ListHeaderComponent={
           <View style={styles.page}>
             <GradientHeader
@@ -297,20 +319,30 @@ export default function HomeScreen() {
                   label="Build your study streak"
                   variant="selected"
                 />
-                <View style={[styles.stats, { gap: spacing.sm }]}>
-                  <StatTile
-                    value={
-                      weakTopicsLoading || weakTopicAccuracy === null
-                        ? '—'
-                        : `${weakTopicAccuracy}%`
-                    }
-                    caption="Quiz accuracy · weak topics"
-                  />
-                  <StatTile
-                    value={todayPlanLoading ? '—' : todayMinutes}
-                    caption="Today's minutes"
-                  />
-                </View>
+                <Row gap="xs">
+                  <Col sm={6} md={6} lg={3} xl={3}>
+                    <StatTile
+                      value={
+                        weakTopicsLoading || weakTopicAccuracy === null
+                          ? '—'
+                          : `${weakTopicAccuracy}%`
+                      }
+                      caption="Quiz accuracy"
+                    />
+                  </Col>
+                  <Col sm={6} md={6} lg={3} xl={3}>
+                    <StatTile
+                      value={todayPlanLoading ? '—' : todayMinutes}
+                      caption="Today's minutes"
+                    />
+                  </Col>
+                  <Col sm={6} md={6} lg={3} xl={3}>
+                    <StatTile value={subjects.length} caption="Subjects" />
+                  </Col>
+                  <Col sm={6} md={6} lg={3} xl={3}>
+                    <StatTile value={weakTopics.length} caption="Weak topics" />
+                  </Col>
+                </Row>
               </View>
             </GradientHeader>
             <View style={[styles.content, { gap: spacing.md, padding: spacing.md }]}>
@@ -360,7 +392,7 @@ export default function HomeScreen() {
         renderItem={({ item: subject }) => {
           const selected = selectedSubjectId === subject.id;
           return (
-            <View style={[styles.page, { paddingHorizontal: spacing.md }]}>
+            <View style={styles.subjectCell}>
               <Pressable
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
@@ -423,8 +455,10 @@ export default function HomeScreen() {
         }}
         ListFooterComponent={
           selectedSubject ? (
-            <View style={[styles.page, styles.footerContent, { gap: spacing.lg, padding: spacing.md }]}>
-              <View style={[styles.section, { gap: spacing.sm }]}>
+            <View style={[styles.footerContent, { gap: spacing.lg, padding: spacing.md }]}>
+              <Row gap="lg">
+                <Col sm={12} md={6} lg={4} xl={4}>
+                  <View style={[styles.section, { gap: spacing.sm }]}>
                 <View style={styles.sectionHeader}>
                   <Text style={[type.heading, { color: colors.text }]}>
                     Needs attention
@@ -467,9 +501,11 @@ export default function HomeScreen() {
                     </Text>
                   </Card>
                 )}
-              </View>
+                  </View>
+                </Col>
 
-              <Card>
+                <Col sm={12} md={6} lg={8} xl={8}>
+                  <Card>
                 <View style={{ gap: spacing.md }}>
                   <View style={styles.todayHeader}>
                     <View style={{ flex: 1, gap: spacing.xs }}>
@@ -569,7 +605,9 @@ export default function HomeScreen() {
                     </Text>
                   ) : null}
                 </View>
-              </Card>
+                  </Card>
+                </Col>
+              </Row>
 
               <View style={[styles.section, { gap: spacing.sm }]}>
                 <Text style={[type.heading, { color: colors.text }]}>
@@ -714,8 +752,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: 16,
   },
+  list: {
+    minWidth: 0,
+    width: '100%',
+  },
   page: {
-    maxWidth: 720,
+    maxWidth: '100%',
     width: '100%',
   },
   content: {
@@ -736,8 +778,14 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-  stats: {
-    flexDirection: 'row',
+  subjectGridRow: {
+    alignItems: 'stretch',
+    width: '100%',
+  },
+  subjectCell: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 6,
   },
   subjectCard: {
     borderWidth: 2,

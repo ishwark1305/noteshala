@@ -24,6 +24,8 @@ import {
   StatTile,
   SubjectTabBar,
 } from '../components/ui';
+import { Col, Row } from '../components/layout';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { ApiError, apiFetch } from '../lib/api';
 import type {
   QuizQuestion,
@@ -53,6 +55,7 @@ export default function QuizScreen() {
     ? topicIdParam[0]
     : topicIdParam;
   const router = useRouter();
+  const { isDesktop } = useBreakpoint();
   const { colors, gradient, radius, spacing, type } = useTheme();
   const [subject, setSubject] = useState<Subject | null>(null);
   const [topics, setTopics] = useState<TopicProgress[]>([]);
@@ -537,7 +540,9 @@ export default function QuizScreen() {
             ) : null}
 
             {phase === 'taking' && currentQuestion ? (
-              <View style={{ gap: spacing.md }}>
+              <Row gap="lg" style={styles.takingLayout}>
+                <Col lg={9} sm={12} style={styles.questionColumn} xl={9}>
+                <View style={{ gap: spacing.md }}>
                 <ProgressBar
                   value={((questionIndex + 1) / questions.length) * 100}
                   height={12}
@@ -684,7 +689,31 @@ export default function QuizScreen() {
                     </View>
                   </Card>
                 ) : null}
-              </View>
+                </View>
+                </Col>
+                {isDesktop ? (
+                  <Col lg={3} sm={12} xl={3}>
+                    <Card>
+                      <View style={{ gap: spacing.md }}>
+                        <Text style={[type.heading, { color: colors.text }]}>
+                          Quiz progress
+                        </Text>
+                        <ProgressBar
+                          value={((questionIndex + 1) / questions.length) * 100}
+                          height={12}
+                        />
+                        <Text style={[type.caption, { color: colors.textMuted }]}>
+                          Question {questionIndex + 1} of {questions.length}
+                        </Text>
+                        <Chip
+                          label={`${questions.length - questionIndex - (feedback ? 1 : 0)} remaining`}
+                          variant="highlight"
+                        />
+                      </View>
+                    </Card>
+                  </Col>
+                ) : null}
+              </Row>
             ) : null}
 
             {phase === 'complete' ? (
@@ -1011,11 +1040,18 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   page: {
-    maxWidth: 720,
+    maxWidth: '100%',
     width: '100%',
   },
   content: {
     width: '100%',
+  },
+  takingLayout: {
+    minWidth: 0,
+    width: '100%',
+  },
+  questionColumn: {
+    minWidth: 0,
   },
   iconButton: {
     alignItems: 'center',

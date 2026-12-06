@@ -250,6 +250,7 @@ export default function PlanScreen() {
         contentContainerStyle={styles.listContent}
         data={loading ? [] : upcomingDays}
         keyExtractor={(day) => day.date}
+        style={styles.list}
         ListHeaderComponent={
           <View style={styles.page}>
             <GradientHeader
@@ -768,6 +769,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexGrow: 1,
     paddingBottom: 16,
+  },
+  list: {
+    minWidth: 0,
+    width: '100%',
   },
   page: {
     maxWidth: 720,

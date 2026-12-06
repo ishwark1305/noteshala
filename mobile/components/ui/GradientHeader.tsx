@@ -66,16 +66,20 @@ const styles = StyleSheet.create({
   container: {
     borderCurve: 'continuous',
     gap: 20,
+    minWidth: 0,
+    width: '100%',
   },
   titleRow: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: 16,
     justifyContent: 'space-between',
+    minWidth: 0,
   },
   titleGroup: {
     flex: 1,
     gap: 4,
+    minWidth: 0,
   },
   title: {
     flexShrink: 1,

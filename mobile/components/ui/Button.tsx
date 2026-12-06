@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -25,9 +26,12 @@ export function Button({
   loading = false,
   disabled = false,
   style,
+  onBlur,
+  onFocus,
   ...pressableProps
 }: ButtonProps) {
   const { colors, gradient, radius, spacing, type } = useTheme();
+  const [focused, setFocused] = useState(false);
   const isDisabled = disabled || loading;
   const isPrimary = variant === 'primary';
   const spinnerColor = isPrimary ? gradient.text : colors.accent;
@@ -39,6 +43,14 @@ export function Button({
       accessibilityLabel={pressableProps.accessibilityLabel ?? title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
+      onBlur={(event) => {
+        setFocused(false);
+        onBlur?.(event);
+      }}
+      onFocus={(event) => {
+        setFocused(true);
+        onFocus?.(event);
+      }}
       style={({ pressed }) => [
         styles.button,
         {
@@ -54,6 +66,7 @@ export function Button({
         },
         pressed && !isDisabled && styles.pressed,
         style,
+        focused && { borderColor: colors.accent, borderWidth: 2 },
       ]}
     >
       {isPrimary ? (

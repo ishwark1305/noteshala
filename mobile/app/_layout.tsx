@@ -1,3 +1,5 @@
+import 'react-native-url-polyfill/auto';
+
 import {
   Nunito_600SemiBold,
   Nunito_800ExtraBold,
@@ -7,11 +9,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
+import { AppShell } from '../components/layout';
 import { ThemeProvider, useTheme, useThemeStatus } from '../theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync();
@@ -21,17 +24,37 @@ function AuthGate() {
   const { colors, type } = useTheme();
   const router = useRouter();
   const segments = useSegments();
-  const [route] = segments;
+  const route: string | undefined = segments[0];
   const isAuthRoute = route === 'login' || route === 'signup';
+  const isLandingRoute =
+    Platform.OS === 'web' && (route === undefined || route === 'index');
   const isStyleguideRoute = __DEV__ && route === '_styleguide';
+  const isLayoutDemoRoute = __DEV__ && route === '_layoutdemo';
 
   useEffect(() => {
-    if (!loading && !session && !isAuthRoute && !isStyleguideRoute) {
+    if (
+      !loading &&
+      !session &&
+      !isAuthRoute &&
+      !isLandingRoute &&
+      !isStyleguideRoute &&
+      !isLayoutDemoRoute
+    ) {
+      router.dismissAll();
       router.replace('/login');
     } else if (!loading && session && isAuthRoute) {
+      router.dismissAll();
       router.replace('/');
     }
-  }, [isAuthRoute, isStyleguideRoute, loading, router, session]);
+  }, [
+    isAuthRoute,
+    isLandingRoute,
+    isLayoutDemoRoute,
+    isStyleguideRoute,
+    loading,
+    router,
+    session,
+  ]);
 
   if (loading) {
     return (
@@ -43,11 +66,18 @@ function AuthGate() {
       </View>
     );
   }
-  if ((!session && !isAuthRoute && !isStyleguideRoute) || (session && isAuthRoute)) {
+  if (
+    (!session &&
+      !isAuthRoute &&
+      !isLandingRoute &&
+      !isStyleguideRoute &&
+      !isLayoutDemoRoute) ||
+    (session && isAuthRoute)
+  ) {
     return null;
   }
 
-  return (
+  const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { flex: 1 } }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="login" />
@@ -65,7 +95,13 @@ function AuthGate() {
       <Stack.Screen name="tools/mindmap-view" />
       <Stack.Screen name="tools/infographic-view" />
       <Stack.Screen name="_styleguide" />
+      <Stack.Screen name="_layoutdemo" />
     </Stack>
+  );
+  return session && !isAuthRoute && !isStyleguideRoute && !isLayoutDemoRoute ? (
+    <AppShell>{stack}</AppShell>
+  ) : (
+    stack
   );
 }
 

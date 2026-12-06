@@ -21,6 +21,8 @@ import {
   Skeleton,
   SubjectTabBar,
 } from '../../components/ui';
+import { Col, Row } from '../../components/layout';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { ApiError, apiFetch } from '../../lib/api';
 import type { Source, Subject } from '../../lib/study-types';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -40,6 +42,7 @@ export default function SubjectHubScreen() {
   const subjectId = Array.isArray(id) ? id[0] : id;
   const router = useRouter();
   const { colors, gradient, radius, spacing, type } = useTheme();
+  const { isDesktop } = useBreakpoint();
   const [subject, setSubject] = useState<Subject | null>(null);
   const [sources, setSources] = useState<Source[]>([]);
   const [sourcePollError, setSourcePollError] = useState<string | null>(null);
@@ -226,15 +229,12 @@ export default function SubjectHubScreen() {
     void handleQuickAction('Upload Notes');
   };
 
-  return (
-    <SafeAreaView
-      edges={['left', 'right']}
-      style={[styles.safeArea, { backgroundColor: colors.bg }]}
-    >
-      <FlatList
+  const sourceList = (
+    <FlatList
         contentContainerStyle={styles.listContent}
         data={loading || loadError ? [] : sources}
         keyExtractor={(source) => source.id}
+        style={styles.list}
         ListEmptyComponent={
           loading || loadError ? undefined : (
             <View style={[styles.page, { paddingHorizontal: spacing.md }]}>
@@ -399,6 +399,36 @@ export default function SubjectHubScreen() {
           </View>
         )}
       />
+  );
+
+  return (
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.safeArea, { backgroundColor: colors.bg }]}
+    >
+      {isDesktop ? (
+        <Row gap="lg" style={styles.desktopSourceLayout}>
+          <Col lg={8} style={styles.sourceListColumn} xl={8}>
+            {sourceList}
+          </Col>
+          <Col lg={4} sm={12} xl={4}>
+            <Card>
+              <View style={{ gap: spacing.md }}>
+                <Ionicons color={colors.accent} name="cloud-upload-outline" size={28} />
+                <Text style={[type.heading, { color: colors.text }]}>
+                  Add more notes
+                </Text>
+                <Text style={[type.body, { color: colors.textMuted }]}>
+                  Upload files or paste notes to keep this subject up to date.
+                </Text>
+                <Button onPress={onUploadNotes} title="Upload notes" />
+              </View>
+            </Card>
+          </Col>
+        </Row>
+      ) : (
+        sourceList
+      )}
       <SubjectTabBar activeTab="Notes" subjectId={subjectId} />
 
       <Modal
@@ -549,9 +579,21 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: 16,
   },
-  page: {
-    maxWidth: 720,
+  list: {
+    flex: 1,
+    minWidth: 0,
     width: '100%',
+  },
+  page: {
+    maxWidth: '100%',
+    width: '100%',
+  },
+  desktopSourceLayout: {
+    flex: 1,
+    minWidth: 0,
+  },
+  sourceListColumn: {
+    minWidth: 0,
   },
   content: {
     width: '100%',

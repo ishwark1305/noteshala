@@ -10,12 +10,19 @@ export const supabaseConfigError =
     ? 'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in mobile/.env.'
     : null;
 
-const authOptions = {
-  autoRefreshToken: true,
-  detectSessionInUrl: Platform.OS === 'web',
-  persistSession: true,
-  ...(Platform.OS === 'web' ? {} : { storage: AsyncStorage }),
-};
+const authOptions =
+  Platform.OS === 'web'
+    ? {
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        persistSession: true,
+      }
+    : {
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        persistSession: true,
+        storage: AsyncStorage,
+      };
 
 export const supabase: SupabaseClient | null =
   supabaseUrl && supabaseAnonKey

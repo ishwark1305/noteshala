@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { TabBar, type TabBarTab } from './TabBar';
 
 type SubjectTabBarProps = {
@@ -9,6 +10,7 @@ type SubjectTabBarProps = {
 
 export function SubjectTabBar({ activeTab, subjectId }: SubjectTabBarProps) {
   const router = useRouter();
+  const { isMobile } = useBreakpoint();
 
   function navigate(tab: TabBarTab) {
     if (tab === 'Home') {
@@ -42,5 +44,5 @@ export function SubjectTabBar({ activeTab, subjectId }: SubjectTabBarProps) {
     router.push({ pathname: '/tools', params: { subject_id: subjectId } });
   }
 
-  return <TabBar activeTab={activeTab} onTabPress={navigate} />;
+  return isMobile ? <TabBar activeTab={activeTab} onTabPress={navigate} /> : null;
 }

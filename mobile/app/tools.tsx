@@ -21,6 +21,7 @@ import {
   Skeleton,
   SubjectTabBar,
 } from '../components/ui';
+import { Col, Row } from '../components/layout';
 import { apiFetch } from '../lib/api';
 import type { Source, Subject, TopicProgress } from '../lib/study-types';
 import {
@@ -404,6 +405,7 @@ export default function ToolsScreen() {
         contentContainerStyle={styles.listContent}
         data={assets}
         keyExtractor={(asset) => asset.id}
+        style={styles.list}
         ListEmptyComponent={
           loadingSubjects || loadingData ? undefined : (
             <Card>
@@ -487,56 +489,57 @@ export default function ToolsScreen() {
                 {notice}
               </Text>
             ) : null}
-            <View style={styles.toolGrid}>
+            <Row gap="md" style={styles.toolGrid}>
               {toolConfigs.map((tool) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: !selectedSubject }}
-                  disabled={!selectedSubject}
-                  key={tool.kind}
-                  onPress={() => openConfig(tool.kind)}
-                  style={({ pressed }) => [
-                    styles.toolCard,
-                    {
-                      borderRadius: radius.card,
-                      opacity: !selectedSubject ? 0.55 : pressed ? 0.9 : 1,
-                    },
-                  ]}
-                >
-                  <LinearGradient
-                    colors={[...gradient.colors]}
-                    end={gradient.end}
-                    start={gradient.start}
-                    style={[
-                      styles.toolCardFill,
-                      { borderRadius: radius.card, padding: spacing.lg },
+                <Col key={tool.kind} lg={4} md={6} sm={12} xl={4}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !selectedSubject }}
+                    disabled={!selectedSubject}
+                    onPress={() => openConfig(tool.kind)}
+                    style={({ pressed }) => [
+                      styles.toolCard,
+                      {
+                        borderRadius: radius.card,
+                        opacity: !selectedSubject ? 0.55 : pressed ? 0.9 : 1,
+                      },
                     ]}
                   >
-                    <Ionicons
-                      color={gradient.text}
-                      name={tool.icon}
-                      size={28}
-                    />
-                    <Text style={[type.heading, { color: gradient.text }]}>
-                      {tool.title}
-                    </Text>
-                    <Text style={[type.caption, { color: gradient.text }]}>
-                      {tool.description}
-                    </Text>
-                    <View style={styles.cardAction}>
-                      <Text style={[type.caption, { color: gradient.text }]}>
-                        Configure
-                      </Text>
+                    <LinearGradient
+                      colors={[...gradient.colors]}
+                      end={gradient.end}
+                      start={gradient.start}
+                      style={[
+                        styles.toolCardFill,
+                        { borderRadius: radius.card, padding: spacing.lg },
+                      ]}
+                    >
                       <Ionicons
                         color={gradient.text}
-                        name="arrow-forward"
-                        size={18}
+                        name={tool.icon}
+                        size={28}
                       />
-                    </View>
-                  </LinearGradient>
-                </Pressable>
+                      <Text style={[type.heading, { color: gradient.text }]}>
+                        {tool.title}
+                      </Text>
+                      <Text style={[type.caption, { color: gradient.text }]}>
+                        {tool.description}
+                      </Text>
+                      <View style={styles.cardAction}>
+                        <Text style={[type.caption, { color: gradient.text }]}>
+                          Configure
+                        </Text>
+                        <Ionicons
+                          color={gradient.text}
+                          name="arrow-forward"
+                          size={18}
+                        />
+                      </View>
+                    </LinearGradient>
+                  </Pressable>
+                </Col>
               ))}
-            </View>
+            </Row>
             <Text style={[type.heading, { color: colors.text }]}>
               Recent tools
             </Text>
@@ -946,9 +949,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexGrow: 1,
     paddingBottom: 16,
+    width: '100%',
+  },
+  list: {
+    minWidth: 0,
+    width: '100%',
   },
   page: {
-    maxWidth: 720,
+    maxWidth: '100%',
     padding: 16,
     width: '100%',
   },
@@ -959,7 +967,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   toolGrid: {
-    gap: 12,
+    width: '100%',
   },
   toolCard: {
     overflow: 'hidden',
@@ -978,7 +986,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 8,
-    maxWidth: 720,
+    maxWidth: '100%',
     paddingHorizontal: 16,
     paddingVertical: 5,
     width: '100%',

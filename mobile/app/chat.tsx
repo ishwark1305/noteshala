@@ -28,6 +28,8 @@ import {
   Skeleton,
   SubjectTabBar,
 } from '../components/ui';
+import { Col, Row } from '../components/layout';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { ApiError, apiFetch } from '../lib/api';
 import type { Source, Subject } from '../lib/study-types';
 import { useTheme } from '../theme/ThemeProvider';
@@ -91,6 +93,7 @@ export default function ChatScreen() {
     ? questionParam[0]
     : questionParam;
   const router = useRouter();
+  const { isDesktop } = useBreakpoint();
   const { colors, gradient, radius, spacing, type } = useTheme();
   const [subject, setSubject] = useState<Subject | null>(null);
   const [sources, setSources] = useState<Source[]>([]);
@@ -342,6 +345,89 @@ export default function ChatScreen() {
     }
   }
 
+  const controlsPanel = (
+    <View style={[styles.controls, { gap: spacing.sm }]}>
+      <Card>
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[type.heading, { color: colors.text }]}>Sources</Text>
+          {sourcesError ? (
+            <View style={{ gap: spacing.sm }}>
+              <Text
+                accessibilityRole="alert"
+                style={[type.caption, { color: colors.danger }]}
+              >
+                {sourcesError}
+              </Text>
+              <Button
+                disabled={loading || sending}
+                onPress={() => setReloadKey((key) => key + 1)}
+                title="Retry"
+                variant="secondary"
+              />
+            </View>
+          ) : loading ? (
+            <Skeleton height={44} />
+          ) : readySources.length === 0 ? (
+            <View style={{ gap: spacing.sm }}>
+              <Text style={[type.caption, { color: colors.textMuted }]}>
+                No ready notes yet. Upload notes and wait for processing to finish.
+              </Text>
+              <Button
+                onPress={openUploadNotes}
+                title="Upload notes"
+                variant="secondary"
+              />
+            </View>
+          ) : (
+            <ScrollView
+              contentContainerStyle={[styles.sourceChoices, { gap: spacing.xs }]}
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+            >
+              <Chip
+                label="All ready"
+                onPress={sending ? undefined : toggleAllSources}
+                variant={allReadySelected ? 'selected' : 'default'}
+              />
+              {readySources.map((source) => (
+                <Chip
+                  key={source.id}
+                  label={source.file_name}
+                  onPress={
+                    sending ? undefined : () => toggleSource(source.id)
+                  }
+                  variant={
+                    selectedSourceIds.includes(source.id)
+                      ? 'selected'
+                      : 'default'
+                  }
+                />
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </Card>
+      <Card>
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[type.heading, { color: colors.text }]}>Answer style</Text>
+          <View style={[styles.answerChoices, { gap: spacing.xs }]}>
+            {answerStyles.map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                onPress={sending ? undefined : () => setAnswerFormat(option.value)}
+                variant={
+                  answerFormat === option.value ? 'selected' : 'default'
+                }
+              />
+            ))}
+          </View>
+        </View>
+      </Card>
+    </View>
+  );
+
   return (
     <SafeAreaView
       edges={['left', 'right']}
@@ -395,88 +481,11 @@ export default function ChatScreen() {
               label={`${selectedSourceIds.length} ${selectedSourceIds.length === 1 ? 'source' : 'sources'} selected`}
               variant="selected"
             />
-            <View style={[styles.answerChoices, { gap: spacing.xs }]}>
-              {answerStyles.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={option.label}
-                  onPress={
-                    sending ? undefined : () => setAnswerFormat(option.value)
-                  }
-                  variant={
-                    answerFormat === option.value ? 'selected' : 'default'
-                  }
-                />
-              ))}
-            </View>
           </GradientHeader>
 
-          <View style={[styles.controls, { gap: spacing.sm, padding: spacing.md }]}>
-            <Card>
-              <View style={{ gap: spacing.sm }}>
-                <Text style={[type.heading, { color: colors.text }]}>
-                  Sources
-                </Text>
-                {sourcesError ? (
-                  <View style={{ gap: spacing.sm }}>
-                    <Text
-                      accessibilityRole="alert"
-                      style={[type.caption, { color: colors.danger }]}
-                    >
-                      {sourcesError}
-                    </Text>
-                    <Button
-                      disabled={loading || sending}
-                      onPress={() => setReloadKey((key) => key + 1)}
-                      title="Retry"
-                      variant="secondary"
-                    />
-                  </View>
-                ) : loading ? (
-                  <Skeleton height={44} />
-                ) : readySources.length === 0 ? (
-                  <View style={{ gap: spacing.sm }}>
-                    <Text style={[type.caption, { color: colors.textMuted }]}>
-                      No ready notes yet. Upload notes and wait for processing to finish.
-                    </Text>
-                    <Button
-                      onPress={openUploadNotes}
-                      title="Upload notes"
-                      variant="secondary"
-                    />
-                  </View>
-                ) : (
-                  <ScrollView
-                    contentContainerStyle={[styles.sourceChoices, { gap: spacing.xs }]}
-                    horizontal
-                    keyboardShouldPersistTaps="handled"
-                    showsHorizontalScrollIndicator={false}
-                  >
-                    <Chip
-                      label="All ready"
-                      onPress={sending ? undefined : toggleAllSources}
-                      variant={allReadySelected ? 'selected' : 'default'}
-                    />
-                    {readySources.map((source) => (
-                      <Chip
-                        key={source.id}
-                        label={source.file_name}
-                        onPress={
-                          sending ? undefined : () => toggleSource(source.id)
-                        }
-                        variant={
-                          selectedSourceIds.includes(source.id)
-                            ? 'selected'
-                            : 'default'
-                        }
-                      />
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
-            </Card>
-
-          </View>
+          {!isDesktop ? controlsPanel : null}
+          <Row gap="lg" style={styles.chatLayout}>
+            <Col lg={8} sm={12} style={styles.chatColumn} xl={8}>
 
           {historyError ? (
             <View style={[styles.historyError, { paddingHorizontal: spacing.md }]}>
@@ -617,6 +626,13 @@ export default function ChatScreen() {
               title="Send"
             />
           </View>
+            </Col>
+            {isDesktop ? (
+              <Col lg={4} sm={12} xl={4}>
+                {controlsPanel}
+              </Col>
+            ) : null}
+          </Row>
         </View>
       </KeyboardAvoidingView>
       <SubjectTabBar activeTab="Chat" subjectId={subjectId} />
@@ -916,8 +932,16 @@ const styles = StyleSheet.create({
   page: {
     alignSelf: 'center',
     flex: 1,
-    maxWidth: 720,
+    maxWidth: '100%',
     width: '100%',
+  },
+  chatLayout: {
+    flex: 1,
+    minWidth: 0,
+  },
+  chatColumn: {
+    minHeight: 0,
+    minWidth: 0,
   },
   headerActions: {
     alignItems: 'center',
@@ -958,6 +982,8 @@ const styles = StyleSheet.create({
   },
   messageScroll: {
     flex: 1,
+    minWidth: 0,
+    width: '100%',
   },
   messages: {
     flexGrow: 1,

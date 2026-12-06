@@ -21,6 +21,8 @@ import {
   StatTile,
   SubjectTabBar,
 } from '../components/ui';
+import { Col, Row } from '../components/layout';
+import { useBreakpoint } from '../hooks/useBreakpoint';
 import { apiFetch } from '../lib/api';
 import type { QuizResults, Subject, TopicProgress } from '../lib/study-types';
 import { useTheme } from '../theme/ThemeProvider';
@@ -33,6 +35,7 @@ export default function ProgressScreen() {
     ? subjectIdParam[0]
     : subjectIdParam;
   const router = useRouter();
+  const { isDesktop } = useBreakpoint();
   const { colors, gradient, spacing, type } = useTheme();
   const [subject, setSubject] = useState<Subject | null>(null);
   const [results, setResults] = useState<QuizResults | null>(null);
@@ -118,9 +121,13 @@ export default function ProgressScreen() {
       style={[styles.safeArea, { backgroundColor: colors.bg }]}
     >
       <FlatList
+        key={isDesktop ? 'progress-grid' : 'progress-list'}
         contentContainerStyle={styles.listContent}
         data={loading ? [] : sortedTopics}
         keyExtractor={(topic) => topic.topic_id}
+        numColumns={isDesktop ? 2 : 1}
+        columnWrapperStyle={isDesktop ? styles.topicColumns : undefined}
+        style={styles.list}
         ListHeaderComponent={
           <View style={styles.page}>
             <GradientHeader
@@ -138,16 +145,20 @@ export default function ProgressScreen() {
               subtitle={subject?.name ?? 'Your quiz performance by topic.'}
               title="Progress"
             >
-              <View style={[styles.stats, { gap: spacing.sm }]}>
-                <StatTile
-                  value={results ? `${results.accuracy}%` : '—'}
-                  caption="Overall accuracy"
-                />
-                <StatTile
-                  value={results?.attempts ?? '—'}
-                  caption="Questions attempted"
-                />
-              </View>
+              <Row gap="sm" style={styles.stats}>
+                <Col sm={6}>
+                  <StatTile
+                    value={results ? `${results.accuracy}%` : '—'}
+                    caption="Overall accuracy"
+                  />
+                </Col>
+                <Col sm={6}>
+                  <StatTile
+                    value={results?.attempts ?? '—'}
+                    caption="Questions attempted"
+                  />
+                </Col>
+              </Row>
             </GradientHeader>
             <View style={[styles.content, { gap: spacing.md, padding: spacing.md }]}>
               {loadError ? (
@@ -309,9 +320,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexGrow: 1,
     paddingBottom: 16,
+    width: '100%',
+  },
+  list: {
+    minWidth: 0,
+    width: '100%',
   },
   page: {
-    maxWidth: 720,
+    maxWidth: '100%',
     width: '100%',
   },
   content: {
@@ -324,7 +340,10 @@ const styles = StyleSheet.create({
     minWidth: 44,
   },
   stats: {
-    flexDirection: 'row',
+    width: '100%',
+  },
+  topicColumns: {
+    width: '100%',
   },
   section: {
     width: '100%',
